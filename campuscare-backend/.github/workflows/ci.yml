@@ -1,0 +1,56 @@
+# Continuous integration: runs on every push to main and on every pull request.
+# A red check on a pull request means: do not merge yet. What each job does is explained in docs/GITHUB.md.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older run that is still going.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend tests (Maven)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      # Runs the unit tests, the API tests on H2 and, because the runner has Docker,
+      # the same API tests on a real PostgreSQL through Testcontainers.
+      - name: mvn verify
+        run: mvn -B verify
+
+  watchdog:
+    name: Watchdog tests (Node)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: node --test
+        run: node --test monitoring/watchdog.test.mjs
+
+  docker:
+    name: Docker image and compose file
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: docker compose config (all profiles)
+        run: docker compose --profile app --profile watchdog --profile tools config --quiet
+      - name: docker build
+        run: docker build --tag campuscare-backend:ci .
