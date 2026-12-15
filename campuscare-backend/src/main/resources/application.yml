@@ -1,0 +1,117 @@
+# CampusCare backend configuration, shared by every profile.
+# Database settings are in application-postgres.yml (default) and application-h2.yml.
+# Every value can be overridden with an environment variable (for example JWT_SECRET, SERVER_PORT).
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: campuscare-backend
+  profiles:
+    default: postgres        # use another profile with SPRING_PROFILES_ACTIVE=h2
+  datasource:
+    hikari:
+      pool-name: campuscare-pool
+      maximum-pool-size: 10
+      connection-timeout: 5000   # ms a request waits for a free connection (default 30000); keeps the monitoring checks quick
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # a request with an unknown field is rejected with 400
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized      # anonymous callers only get {"status":"UP"}; administrators see the components
+      show-components: when-authorized
+      roles: ADMIN
+      probes:
+        enabled: true                    # also /actuator/health/liveness and /readiness
+      status:
+        order: DOWN,OUT_OF_SERVICE,DEGRADED,UP,UNKNOWN   # DEGRADED = works, but without AI
+        http-mapping:
+          DEGRADED: 200
+  info:
+    env:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+springdoc:
+  api-docs:
+    enabled: ${DOCS_ENABLED:true}          # /v3/api-docs; set DOCS_ENABLED=false on a public server if you do not want to publish the API description
+  swagger-ui:
+    enabled: ${DOCS_ENABLED:true}          # /swagger-ui.html
+    persist-authorization: true            # keeps the pasted token after a page reload
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+  default-produces-media-type: application/json
+
+info:
+  app:
+    name: CampusCare Backend
+    description: University Inventory and Maintenance Reporting System (CSCI 3509, Team 13)
+
+campuscare:
+  logging:
+    dir: ${LOG_DIR:logs}                  # log files (not used with the h2 profile), see logback-spring.xml
+  alerts:
+    # Alerts are always written to the log. With Telegram enabled they are also sent to the team chat.
+    zone: ${ALERT_TIMEZONE:Asia/Baku}     # time zone of the "down since 14:42" texts
+    renotify-minutes: ${ALERT_RENOTIFY_MINUTES:30}   # repeat an alert that is still active after this long
+    startup-notice: ${ALERT_STARTUP_NOTICE:false}    # send "[INFO] CampusCare Backend started"
+    telegram:
+      enabled: ${TELEGRAM_ENABLED:false}
+      bot-token: ${TELEGRAM_BOT_TOKEN:}    # from @BotFather, never commit it; see docs/MONITORING.md
+      chat-id: ${TELEGRAM_CHAT_ID:}        # group/channel id (negative number) or @channelname
+      api-base-url: ${TELEGRAM_API_URL:https://api.telegram.org}
+  monitoring:
+    enabled: ${MONITORING_ENABLED:true}    # the periodic checks (health, database, time windows)
+    check-interval-ms: ${MONITORING_INTERVAL_MS:10000}
+    initial-delay-ms: ${MONITORING_INITIAL_DELAY_MS:20000}
+    # thresholds of the project proposal
+    exceptions: {threshold: 5, window-seconds: 60}                     # 5 unhandled exceptions within 1 minute
+    health: {failures: 3}                                              # health check fails 3 times in a row
+    slow: {limit-ms: 3000, window-seconds: 300, min-requests: 5}       # average above 3 s over 5 minutes
+    database: {failures: 3, pool-exhausted-seconds: 30}                # 3 failed checks, or no free connection for 30 s
+    ai: {max-error-rate: 0.10, window-seconds: 600, min-calls: 3, min-failures: 2}   # more than 10 % failed within 10 minutes
+  ai:
+    # OpenAI triage (FR-09) and weekly summaries (FR-10). Off by default: the built-in rules and template are used.
+    enabled: ${AI_ENABLED:false}
+    api-key: ${OPENAI_API_KEY:}                      # never commit a real key; see docs/AI.md
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    model: ${OPENAI_MODEL:gpt-4o-mini}               # gpt-4o-mini is retired on 2027-01-14, see docs/AI.md
+    temperature: ${OPENAI_TEMPERATURE:0}             # "omit" = do not send (needed by some newer models)
+    reasoning-effort: ${OPENAI_REASONING_EFFORT:}    # empty = do not send; only for reasoning models
+    triage-timeout-seconds: ${AI_TRIAGE_TIMEOUT:8}
+    summary-timeout-seconds: ${AI_SUMMARY_TIMEOUT:40}
+    failure-threshold: ${AI_FAILURE_THRESHOLD:3}     # failures in a row before the AI is skipped for a while
+    cooldown-seconds: ${AI_COOLDOWN_SECONDS:60}
+  jwt:
+    # HS256 signing key, at least 32 characters. CHANGE IT outside of local development.
+    secret: ${JWT_SECRET:campuscare-dev-only-secret-change-me-0123456789}
+    ttl-minutes: ${JWT_TTL_MINUTES:480}
+  cors:
+    # Origins of the web version of the app (phones do not use CORS). Wildcard ports are allowed.
+    allowed-origin-patterns: ${CORS_ORIGINS:http://localhost:*,http://127.0.0.1:*}
+  push:
+    enabled: ${PUSH_ENABLED:false}   # true = send Expo push messages for new reports (FR-07)
+  demo:
+    seed: ${DEMO_SEED:true}          # load the demo accounts and reports when the users table is empty
+    enabled: ${DEMO_ENABLED:true}    # enables PUT /api/v1/system/ai-simulation (demo switch for FR-11)
+
+logging:
+  level:
+    com.campuscare: INFO

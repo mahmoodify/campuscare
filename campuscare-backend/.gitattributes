@@ -1,0 +1,18 @@
+# Line endings: the team works on Windows, the CI and Docker run on Linux.
+# Text files are stored with LF in the repository; Windows users get CRLF in their folder only if their Git is set so.
+* text=auto
+
+# These must always be LF, or Linux tools and Docker fail with "bad interpreter" / parse errors.
+*.sh    text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.mjs   text eol=lf
+Dockerfile text eol=lf
+*.sql   text eol=lf
+
+# Binary files: never touch.
+*.png  binary
+*.jpg  binary
+*.jar  binary
+*.gz   binary
+*.zip  binary

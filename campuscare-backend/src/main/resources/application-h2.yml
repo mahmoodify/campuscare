@@ -1,0 +1,14 @@
+# H2 profile: an in-memory database in PostgreSQL mode, no Docker needed.
+# Tables are generated from the entities (no Flyway), data is lost when the app stops. For quick tries and the unit tests.
+# Run with:  mvn spring-boot:run "-Dspring-boot.run.profiles=h2"   (or SPRING_PROFILES_ACTIVE=h2)
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:campuscare;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+  flyway:
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
