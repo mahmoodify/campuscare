@@ -1,0 +1,23 @@
+# Dependabot opens a pull request when a library, a Docker image or a GitHub Action has a new version.
+# CI runs on that pull request, so you see at once whether the update breaks something.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # Spring Boot 4 and springdoc 3 are big migrations: do them on purpose, not by an automatic pull request.
+      - dependency-name: org.springframework.boot:spring-boot-starter-parent
+        update-types: ["version-update:semver-major"]
+      - dependency-name: org.springdoc:*
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
