@@ -1,0 +1,96 @@
+# Local PostgreSQL for CampusCare (and an optional web page to browse the tables).
+#
+#   docker compose up -d db                    start the database
+#   docker compose --profile tools up -d       start the database and pgAdmin (http://localhost:5050)
+#   docker compose --profile app up -d --build   the whole system: database + the backend in a container (http://localhost:8080)
+#   docker compose --profile app --profile watchdog up -d   ... and the outside watchdog for Telegram alerts
+#   docker compose down                        stop (the data is kept in a Docker volume)
+#   docker compose down -v                     stop and DELETE the data
+#
+# Settings (and secrets such as JWT_SECRET, OPENAI_API_KEY, TELEGRAM_BOT_TOKEN) go into a .env file next to this one,
+# see .env.example and docs/DOCKER.md. The .env file is never committed (it is in .gitignore).
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: campuscare-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: campuscare
+      POSTGRES_USER: campuscare
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-campuscare}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - campuscare-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campuscare -d campuscare"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional: a web interface to browse and query the tables. Sign in with the values below,
+  # then connect to the server "CampusCare" (it asks for the database password).
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: campuscare-pgadmin
+    profiles: ["tools"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - ./docker/pgadmin-servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The backend (Spring Boot) built from the Dockerfile. Only starts with --profile app, so "docker compose up -d db"
+  # still gives just the database for development with "mvn spring-boot:run".
+  backend:
+    build: .
+    image: campuscare-backend:latest
+    container_name: campuscare-backend
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Everything from .env is passed in (JWT_SECRET, AI_ENABLED, OPENAI_API_KEY, TELEGRAM_*, CORS_ORIGINS, DEMO_SEED, ...);
+    # the settings below always win, because inside Docker the database is called "db" and the port is 8080.
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/campuscare
+      DB_USER: campuscare
+      DB_PASSWORD: ${DB_PASSWORD:-campuscare}
+      SERVER_PORT: "8080"
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    volumes:
+      - campuscare-logs:/app/logs
+
+  # The outside watchdog (monitoring/watchdog.mjs): calls the backend's health endpoint and sends a Telegram message when it is down.
+  # Needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env. See docs/MONITORING.md for why it should ideally run on another machine.
+  watchdog:
+    image: node:22-alpine
+    container_name: campuscare-watchdog
+    profiles: ["watchdog"]
+    restart: unless-stopped
+    working_dir: /watchdog
+    command: ["node", "watchdog.mjs"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      WATCHDOG_URL: http://backend:8080/actuator/health
+    volumes:
+      - ./monitoring:/watchdog:ro
+
+volumes:
+  campuscare-pgdata:
+  campuscare-logs:
