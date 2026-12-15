@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "CampusCare",
+    "slug": "campuscare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "campuscare",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#336178"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "edu.campuscare.app"
+    },
+    "android": {
+      "package": "edu.campuscare.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#336178"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#336178"
+        }
+      ]
+    ]
+  }
+}
