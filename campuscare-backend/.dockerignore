@@ -1,0 +1,5 @@
+# The image build needs only the pom and the sources. Everything else stays out of the build context
+# (smaller and faster, and no .env or log file can end up in an image).
+*
+!pom.xml
+!src
