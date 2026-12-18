@@ -60,37 +60,37 @@ export function createSeed(now: number = Date.now()): SeedData {
 
   const reports: SeedReport[] = [
     {
-      id: 'rep_101', inventoryItemId: item('Building A', 'Floor 2', 'Light'), issueType: 'BROKEN', comment: 'Flickers all the time',
+      id: 'rep_101', inventoryItemId: item('Building A', 'Level 2', 'Light'), issueType: 'BROKEN', comment: 'Flickers all the time',
       status: 'PENDING', priority: 'MEDIUM', aiTriaged: true, ownerId: 'user-a', assignedTo: 'staff-1',
       createdAt: ago(5 * HOUR), inspectedAt: null, resolvedAt: null,
     },
     {
-      id: 'rep_102', inventoryItemId: item('Building B', 'Floor 1', 'Smartboard'), issueType: 'BROKEN', comment: 'The screen stays black',
+      id: 'rep_102', inventoryItemId: item('Building B', 'B101 - Classroom', 'Smartboard'), issueType: 'BROKEN', comment: 'The screen stays black',
       status: 'IN_PROGRESS', priority: 'MEDIUM', aiTriaged: true, ownerId: 'user-a', assignedTo: 'staff-1',
       createdAt: ago(26 * HOUR), inspectedAt: ago(25 * HOUR + 30 * MIN), resolvedAt: null,
     },
     {
-      id: 'rep_103', inventoryItemId: item('Building A', 'Floor 1', 'CCTV'), issueType: 'BROKEN', comment: 'Camera feed is offline',
+      id: 'rep_103', inventoryItemId: item('Building A', 'Level 1', 'CCTV'), issueType: 'BROKEN', comment: 'Camera feed is offline',
       status: 'PENDING', priority: 'HIGH', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-1',
       createdAt: ago(2 * HOUR), inspectedAt: null, resolvedAt: null,
     },
     {
-      id: 'rep_104', inventoryItemId: item('Building C', 'Floor 1', 'Whiteboard'), issueType: 'BROKEN', comment: 'Marker tray is cracked',
+      id: 'rep_104', inventoryItemId: item('Building C', 'C205 - Group Study Room', 'Whiteboard'), issueType: 'BROKEN', comment: 'Marker tray is cracked',
       status: 'RESOLVED', priority: 'MEDIUM', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-2',
       createdAt: ago(52 * HOUR), inspectedAt: ago(51 * HOUR + 15 * MIN), resolvedAt: ago(48 * HOUR + 30 * MIN),
     },
     {
-      id: 'rep_105', inventoryItemId: item('Building B', 'Floor 2', 'Chair'), issueType: 'BROKEN', comment: null,
+      id: 'rep_105', inventoryItemId: item('Building B', 'Level 2', 'Chair'), issueType: 'BROKEN', comment: null,
       status: 'PENDING', priority: 'LOW', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-1',
       createdAt: ago(1 * HOUR), inspectedAt: null, resolvedAt: null,
     },
     {
-      id: 'rep_106', inventoryItemId: item('Building C', 'Floor 2', 'CCTV'), issueType: 'BROKEN', comment: 'Lens cover is damaged',
+      id: 'rep_106', inventoryItemId: item('Building C', 'Level 2', 'CCTV'), issueType: 'BROKEN', comment: 'Lens cover is damaged',
       status: 'IN_PROGRESS', priority: 'HIGH', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-2',
       createdAt: ago(8 * HOUR), inspectedAt: ago(7 * HOUR), resolvedAt: null,
     },
     {
-      id: 'rep_107', inventoryItemId: item('Building B', 'Floor 3', 'Air conditioner'), issueType: 'BROKEN', comment: 'It only blows warm air',
+      id: 'rep_107', inventoryItemId: item('Building B', 'Level 3', 'Air conditioner'), issueType: 'BROKEN', comment: 'It only blows warm air',
       status: 'RESOLVED', priority: 'MEDIUM', aiTriaged: false, ownerId: 'user-a', assignedTo: 'staff-1',
       createdAt: ago(74 * HOUR), inspectedAt: ago(72 * HOUR), resolvedAt: ago(70 * HOUR),
     },
