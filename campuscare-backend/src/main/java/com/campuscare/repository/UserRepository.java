@@ -13,6 +13,8 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
 
     Optional<AppUser> findByEmailIgnoreCase(String email);
 
+    List<AppUser> findByRole(Role role);
+
     /** FR-03: the staff members responsible for a building, oldest account first. */
     @Query("select u from AppUser u where u.role = :role and :building member of u.buildings order by u.id")
     List<AppUser> findStaffResponsibleFor(@Param("role") Role role, @Param("building") Building building);
