@@ -44,12 +44,14 @@ test('icons of the campus items', () => {
   assert.equal(itemIcon({ name: 'Air conditioner', category: 'climate' }), 'snow-outline');
   assert.equal(itemIcon({ name: 'CCTV', category: 'security' }), 'videocam-outline');
   assert.equal(itemIcon({ name: 'Microphone', category: 'equipment' }), 'mic-outline');
+  assert.equal(itemIcon({ name: 'Window/Glass', category: 'structure' }), 'grid-outline');
+  assert.equal(itemIcon({ name: 'Computer', category: 'equipment' }), 'desktop-outline');
   assert.equal(itemIcon({ name: 'Something', category: 'electrical' }), 'flash-outline');
 });
 
 test('floors, places and building icons', () => {
-  assert.equal(floorLabel(-1), 'Floor -1');
-  assert.equal(floorLabel(2), 'Floor 2');
+  assert.equal(floorLabel(0), 'Level 0');
+  assert.equal(floorLabel(2), 'Level 2');
   assert.equal(buildingIcon({ description: 'Library' }), 'library-outline');
   assert.equal(buildingIcon({ description: 'Canteen' }), 'restaurant-outline');
   assert.equal(buildingIcon({ description: null }), 'business-outline');
