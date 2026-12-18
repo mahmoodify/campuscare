@@ -1,6 +1,5 @@
 package com.campuscare.config;
 
-import com.campuscare.domain.SpaceKind;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;

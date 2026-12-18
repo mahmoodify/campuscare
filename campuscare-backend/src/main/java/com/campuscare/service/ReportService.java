@@ -1,5 +1,18 @@
 package com.campuscare.service;
 
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.campuscare.domain.AppUser;
 import com.campuscare.domain.InventoryItem;
 import com.campuscare.domain.IssueType;
@@ -20,18 +33,8 @@ import com.campuscare.rules.StatusWorkflow;
 import com.campuscare.rules.TriageResult;
 import com.campuscare.rules.TriageRules;
 import com.campuscare.security.CurrentUser;
+
 import jakarta.persistence.criteria.Predicate;
-import java.time.Clock;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** The core of the app: FR-01 to FR-06, FR-09 and FR-11. */
 @Service

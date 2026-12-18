@@ -56,6 +56,6 @@ public class Space {
 
     /** How the place is written next to a building name: "Floor 2", "Cafeteria (floor -1)", "Main auditorium". */
     public String getLabel() {
-        return kind == SpaceKind.AREA || floor == null ? name : name + " (floor " + floor + ")";
+        return kind == SpaceKind.AREA || floor == null ? name : name + " (Level " + floor + ")";
     }
 }

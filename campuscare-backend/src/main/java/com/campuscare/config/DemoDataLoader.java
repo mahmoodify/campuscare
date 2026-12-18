@@ -1,5 +1,21 @@
 package com.campuscare.config;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.campuscare.domain.AppUser;
 import com.campuscare.domain.Building;
 import com.campuscare.domain.InventoryItem;
@@ -11,6 +27,7 @@ import com.campuscare.domain.Report;
 import com.campuscare.domain.ReportStatus;
 import com.campuscare.domain.Role;
 import com.campuscare.domain.Space;
+import com.campuscare.domain.SummarySource;
 import com.campuscare.domain.WeeklySummary;
 import com.campuscare.repository.BuildingRepository;
 import com.campuscare.repository.InventoryItemRepository;
@@ -19,24 +36,9 @@ import com.campuscare.repository.ReportRepository;
 import com.campuscare.repository.SpaceRepository;
 import com.campuscare.repository.UserRepository;
 import com.campuscare.repository.WeeklySummaryRepository;
-import com.campuscare.domain.SummarySource;
 import com.campuscare.rules.ReportFact;
 import com.campuscare.rules.SummaryComposer;
 import com.campuscare.rules.SummaryDraft;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Fills an empty database with the same demo data the frontend uses in mock mode: six accounts and seven reports in
