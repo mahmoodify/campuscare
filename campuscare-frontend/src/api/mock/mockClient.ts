@@ -16,7 +16,7 @@ import {
   type User,
   type WeeklySummary,
 } from '../types';
-import { validateReportInput } from '@/lib/validation';
+import { validateReportInput } from '../../lib/validation';
 import { createSeed, type SeedData, type SeedReport, type SeedUser } from './seed';
 import { triage } from './triage';
 
@@ -186,6 +186,9 @@ export class MockApiClient implements ApiClient {
     const errors = validateReportInput(input);
     const item = input.inventoryItemId ? this.db.inventory.find((i) => i.id === input.inventoryItemId) : undefined;
     if (input.inventoryItemId && !item) errors.push({ field: 'inventoryItemId', message: 'This inventory item does not exist.' });
+    else if (item && input.issueType === 'MISSING' && !item.canBeMissing) {
+      errors.push({ field: 'issueType', message: `${item.name} cannot be reported as missing. Choose broken instead.` });
+    }
     if (errors.length > 0) {
       throw new ApiError(400, 'VALIDATION_ERROR', 'The request contains invalid or missing fields.', errors);
     }
