@@ -1,5 +1,18 @@
 package com.campuscare.service;
 
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.campuscare.domain.AppUser;
 import com.campuscare.domain.InventoryItem;
 import com.campuscare.domain.IssueType;
@@ -20,18 +33,8 @@ import com.campuscare.rules.StatusWorkflow;
 import com.campuscare.rules.TriageResult;
 import com.campuscare.rules.TriageRules;
 import com.campuscare.security.CurrentUser;
+
 import jakarta.persistence.criteria.Predicate;
-import java.time.Clock;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.data.jpa.domain.Specification;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** The core of the app: FR-01 to FR-06, FR-09 and FR-11. */
 @Service
@@ -238,7 +241,11 @@ public class ReportService {
                 type = null;
             }
         }
-        if (type == null) issues.add(new FieldIssue("issueType", "Choose what is wrong: broken or missing."));
+        if (type == null) {
+            issues.add(new FieldIssue("issueType", "Choose what is wrong: broken or missing."));
+        } else if (item != null && type == IssueType.MISSING && !item.isCanBeMissing()) {
+            issues.add(new FieldIssue("issueType", item.getName() + " cannot be reported as missing. Choose broken instead."));
+        }
 
         if (!noteText.isEmpty() && noteText.length() < NOTE_MIN) {
             issues.add(new FieldIssue("comment", "The note must have at least " + NOTE_MIN + " characters, or leave it empty."));

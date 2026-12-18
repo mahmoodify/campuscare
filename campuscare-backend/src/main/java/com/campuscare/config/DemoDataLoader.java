@@ -1,5 +1,21 @@
 package com.campuscare.config;
 
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.campuscare.domain.AppUser;
 import com.campuscare.domain.Building;
 import com.campuscare.domain.InventoryItem;
@@ -11,6 +27,7 @@ import com.campuscare.domain.Report;
 import com.campuscare.domain.ReportStatus;
 import com.campuscare.domain.Role;
 import com.campuscare.domain.Space;
+import com.campuscare.domain.SummarySource;
 import com.campuscare.domain.WeeklySummary;
 import com.campuscare.repository.BuildingRepository;
 import com.campuscare.repository.InventoryItemRepository;
@@ -19,24 +36,9 @@ import com.campuscare.repository.ReportRepository;
 import com.campuscare.repository.SpaceRepository;
 import com.campuscare.repository.UserRepository;
 import com.campuscare.repository.WeeklySummaryRepository;
-import com.campuscare.domain.SummarySource;
 import com.campuscare.rules.ReportFact;
 import com.campuscare.rules.SummaryComposer;
 import com.campuscare.rules.SummaryDraft;
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.ApplicationArguments;
-import org.springframework.boot.ApplicationRunner;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Fills an empty database with the same demo data the frontend uses in mock mode: six accounts and seven reports in
@@ -103,13 +105,13 @@ public class DemoDataLoader implements ApplicationRunner {
         users.save(murad);
         users.save(new AppUser("Admin Office", "admin@campus.edu", hash, Role.ADMIN));
 
-        InventoryItem light = item("Building A", "Floor 2", "Light");
-        InventoryItem smartboard = item("Building B", "Floor 1", "Smartboard");
-        InventoryItem cctvA = item("Building A", "Floor 1", "CCTV");
-        InventoryItem whiteboard = item("Building C", "Floor 1", "Whiteboard");
-        InventoryItem chair = item("Building B", "Floor 2", "Chair");
-        InventoryItem cctvC = item("Building C", "Floor 2", "CCTV");
-        InventoryItem airConditioner = item("Building B", "Floor 3", "Air conditioner");
+        InventoryItem light = item("Building A", "Level 2", "Light");
+        InventoryItem smartboard = item("Building B", "B101 - Classroom", "Smartboard");
+        InventoryItem cctvA = item("Building A", "Level 1", "CCTV");
+        InventoryItem whiteboard = item("Building C", "C205 - Group Study Room", "Whiteboard");
+        InventoryItem chair = item("Building B", "Level 2", "Chair");
+        InventoryItem cctvC = item("Building C", "Level 2", "CCTV");
+        InventoryItem airConditioner = item("Building B", "Level 3", "Air conditioner");
 
         Report r1 = report(now, light, IssueType.BROKEN, "Flickers all the time", ReportStatus.PENDING, Priority.MEDIUM, true, aysel, farid, mins(300), null, null);
         Report r2 = report(now, smartboard, IssueType.BROKEN, "The screen stays black", ReportStatus.IN_PROGRESS, Priority.MEDIUM, true, aysel, farid, mins(26 * 60), mins(25 * 60 + 30), null);
@@ -121,9 +123,9 @@ public class DemoDataLoader implements ApplicationRunner {
         List<Report> all = List.of(r1, r2, r3, r4, r5, r6, r7);
 
         note(farid, NotificationType.NEW_REPORT, "New report: CCTV",
-                "CCTV is broken in Building A, Floor 1. Priority HIGH.", r3, now.minus(mins(120)));
+                "CCTV is broken in Building A, Level 1. Priority HIGH.", r3, now.minus(mins(120)));
         note(farid, NotificationType.NEW_REPORT, "New report: Chair",
-                "Chair is broken in Building B, Floor 2. Priority LOW.", r5, now.minus(mins(60)));
+                "Chair is broken in Building B, Level 2. Priority LOW.", r5, now.minus(mins(60)));
         note(aysel, NotificationType.STATUS_CHANGED, "Report update: Smartboard",
                 "Maintenance has started inspecting this issue.", r2, now.minus(mins(25 * 60)));
         note(aysel, NotificationType.STATUS_CHANGED, "Report update: Air conditioner",
@@ -161,7 +163,7 @@ public class DemoDataLoader implements ApplicationRunner {
         for (CampusCatalog.SpaceSpec s : CampusCatalog.spaces()) {
             Space space = spaces.save(new Space(byName.get(s.building()), s.floor(), s.name(), s.kind()));
             for (CampusCatalog.ItemType t : CampusCatalog.itemTypes()) {
-                if (t.standsIn(s.kind())) items.save(new InventoryItem(t.name(), t.category(), space, t.safetyCritical()));
+                if (t.standsIn(s.profile())) items.save(new InventoryItem(t.name(), t.category(), space, t.safetyCritical(), t.canBeMissing()));
             }
         }
     }
