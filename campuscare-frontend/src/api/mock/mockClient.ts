@@ -85,10 +85,12 @@ export class MockApiClient implements ApiClient {
 
   private seedExtras(): void {
     const t = this.now();
-    this.pushNotification('staff-1', 'NEW_REPORT', 'New report: Fire extinguisher', 'Fire extinguisher is missing in Building A, Second floor corridor. Priority HIGH.', 'rep_103', t - 2 * 60 * 60_000);
-    this.pushNotification('staff-1', 'NEW_REPORT', 'New report: Lecture chair', 'Lecture chair is broken in Building B, Room 101.', 'rep_105', t - 60 * 60_000);
-    this.pushNotification('user-a', 'STATUS_CHANGED', 'Report update: Projector', 'Your report is now In progress.', 'rep_102', t - 25 * 60 * 60_000);
-    this.pushNotification('user-a', 'STATUS_CHANGED', 'Report update: Water fountain', 'Your report was resolved.', 'rep_107', t - 70 * 60 * 60_000);
+    this.pushNotification('staff-1', 'NEW_REPORT', 'New report: CCTV', 'CCTV is broken in Building A, Level 1. Priority HIGH.', 'rep_103', t - 2 * 60 * 60_000);
+    this.pushNotification('admin-1', 'NEW_REPORT', 'New report: CCTV', 'CCTV is broken in Building A, Level 1. Priority HIGH.', 'rep_103', t - 2 * 60 * 60_000);
+    this.pushNotification('staff-1', 'NEW_REPORT', 'New report: Chair', 'Chair is broken in Building B, Level 2. Priority LOW.', 'rep_105', t - 60 * 60_000);
+    this.pushNotification('admin-1', 'NEW_REPORT', 'New report: Chair', 'Chair is broken in Building B, Level 2. Priority LOW.', 'rep_105', t - 60 * 60_000);
+    this.pushNotification('user-a', 'STATUS_CHANGED', 'Report update: Smartboard', 'Your report is now In progress.', 'rep_102', t - 25 * 60 * 60_000);
+    this.pushNotification('user-a', 'STATUS_CHANGED', 'Report update: Air conditioner', 'Your report was resolved.', 'rep_107', t - 70 * 60 * 60_000);
     this.summaries.push(this.buildSummary(t - 7 * DAY, t - DAY, new Date(t - DAY).toISOString(), true, 'sum_0'));
   }
 
@@ -295,15 +297,14 @@ export class MockApiClient implements ApiClient {
       };
       this.db.reports.push(report);
 
+      const verb = input.issueType === 'BROKEN' ? 'is broken' : 'is missing';
+      const title = `New report: ${item.name}`;
+      const body = `${item.name} ${verb} in ${item.building}, ${item.location}. Priority ${result.priority}.`;
       if (assignedTo) {
-        const verb = input.issueType === 'BROKEN' ? 'is broken' : 'is missing';
-        this.pushNotification(
-          assignedTo,
-          'NEW_REPORT',
-          `New report: ${item.name}`,
-          `${item.name} ${verb} in ${item.building}, ${item.location}. Priority ${result.priority}.`,
-          report.id,
-        );
+        this.pushNotification(assignedTo, 'NEW_REPORT', title, body, report.id);
+      }
+      for (const admin of this.db.users.filter((u) => u.role === 'admin' && u.id !== user.id)) {
+        this.pushNotification(admin.id, 'NEW_REPORT', title, body, report.id);
       }
       return this.toReport(report);
     });

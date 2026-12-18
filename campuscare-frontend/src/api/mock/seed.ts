@@ -49,7 +49,7 @@ export function createSeed(now: number = Date.now()): SeedData {
   const users: SeedUser[] = [
     { id: 'user-a', name: 'Aysel Student', email: 'student.a@campus.edu', password: DEMO_PASSWORD, role: 'student' },
     { id: 'user-b', name: 'Bakhtiyar Student', email: 'student.b@campus.edu', password: DEMO_PASSWORD, role: 'student' },
-    { id: 'staff-1', name: 'Farid Maintenance', email: 'staff.1@campus.edu', password: DEMO_PASSWORD, role: 'staff', buildings: ['Building A', 'Building B'] },
+    { id: 'staff-1', name: 'Farid Maintenance', email: 'staff.1@campus.edu', password: DEMO_PASSWORD, role: 'staff', buildings: ['Building A', 'Building B', 'Building C', 'Building D', 'Building E', 'Building L'] },
     { id: 'staff-2', name: 'Leyla Maintenance', email: 'staff.2@campus.edu', password: DEMO_PASSWORD, role: 'staff', buildings: ['Building C'] },
     { id: 'staff-3', name: 'Murad Maintenance', email: 'staff.3@campus.edu', password: DEMO_PASSWORD, role: 'staff', buildings: ['Building D', 'Building E', 'Building L'] },
     { id: 'admin-1', name: 'Admin Office', email: 'admin@campus.edu', password: DEMO_PASSWORD, role: 'admin' },
@@ -76,7 +76,7 @@ export function createSeed(now: number = Date.now()): SeedData {
     },
     {
       id: 'rep_104', inventoryItemId: item('Building C', 'C205 - Group Study Room', 'Whiteboard'), issueType: 'BROKEN', comment: 'Marker tray is cracked',
-      status: 'RESOLVED', priority: 'MEDIUM', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-2',
+      status: 'RESOLVED', priority: 'MEDIUM', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-1',
       createdAt: ago(52 * HOUR), inspectedAt: ago(51 * HOUR + 15 * MIN), resolvedAt: ago(48 * HOUR + 30 * MIN),
     },
     {
@@ -86,7 +86,7 @@ export function createSeed(now: number = Date.now()): SeedData {
     },
     {
       id: 'rep_106', inventoryItemId: item('Building C', 'Level 2', 'CCTV'), issueType: 'BROKEN', comment: 'Lens cover is damaged',
-      status: 'IN_PROGRESS', priority: 'HIGH', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-2',
+      status: 'IN_PROGRESS', priority: 'HIGH', aiTriaged: true, ownerId: 'user-b', assignedTo: 'staff-1',
       createdAt: ago(8 * HOUR), inspectedAt: ago(7 * HOUR), resolvedAt: null,
     },
     {
