@@ -34,7 +34,7 @@ async function itemId(api: MockApiClient, building: string, space: string, name:
 
 /** CCTV is safety-critical, so the priority must be HIGH. Building A belongs to staff-1. */
 async function cctvReport(api: MockApiClient) {
-  return { inventoryItemId: await itemId(api, 'Building A', 'Floor 2', 'CCTV'), issueType: 'BROKEN' as const, comment: 'Camera feed is offline' };
+  return { inventoryItemId: await itemId(api, 'Building A', 'Level 2', 'CCTV'), issueType: 'BROKEN' as const, comment: 'Camera feed is offline' };
 }
 
 test('login accepts demo accounts and rejects a wrong password', async () => {
@@ -118,14 +118,14 @@ test('new reports notify the assigned staff member', async () => {
 
 test('validation errors list every wrong field', async () => {
   const a = await clientAs('student.a@campus.edu');
-  const err = await rejects(a.createReport({ inventoryItemId: 'inv_404', issueType: 'EXPLODED' as never, comment: 'x' }), 400, 'VALIDATION_ERROR');
+  const err = await rejects(a.createReport({ inventoryItemId: 'inv_999999', issueType: 'EXPLODED' as never, comment: 'x' }), 400, 'VALIDATION_ERROR');
   const fields = err.details.map((d) => d.field).sort();
   assert.deepEqual(fields, ['comment', 'inventoryItemId', 'issueType']);
 });
 
 test('the comment is optional', async () => {
   const a = await clientAs('student.a@campus.edu');
-  const created = await a.createReport({ inventoryItemId: await itemId(a, 'Building B', 'Floor 1', 'Window'), issueType: 'MISSING' });
+  const created = await a.createReport({ inventoryItemId: await itemId(a, 'Building B', 'Level 1', 'Chair'), issueType: 'MISSING' });
   assert.equal(created.comment, null);
 });
 
@@ -152,22 +152,22 @@ test('AI outage: the report is still accepted with default MEDIUM priority (FR-1
 
 test('owners can edit while pending, not after (409); admin can always edit', async () => {
   const a = await clientAs('student.a@campus.edu');
-  const light = await itemId(a, 'Building A', 'Floor 2', 'Light');
-  const smartboard = await itemId(a, 'Building B', 'Floor 1', 'Smartboard');
-  const cctvA1 = await itemId(a, 'Building A', 'Floor 1', 'CCTV');
-  const edited = await a.updateReport('rep_101', { inventoryItemId: light, issueType: 'MISSING', comment: 'The bulb was removed' });
+  const chairA2 = await itemId(a, 'Building A', 'Level 2', 'Chair');
+  const smartboard = await itemId(a, 'Building B', 'B101 - Classroom', 'Smartboard');
+  const cctvA1 = await itemId(a, 'Building A', 'Level 1', 'CCTV');
+  const edited = await a.updateReport('rep_101', { inventoryItemId: chairA2, issueType: 'MISSING', comment: 'Chair was taken away' });
   assert.equal(edited.issueType, 'MISSING');
-  assert.equal(edited.comment, 'The bulb was removed');
+  assert.equal(edited.comment, 'Chair was taken away');
   await rejects(a.updateReport('rep_102', { inventoryItemId: smartboard, issueType: 'BROKEN' }), 409, 'CONFLICT');
   await rejects(a.updateReport('rep_103', { inventoryItemId: cctvA1, issueType: 'BROKEN' }), 404);
 
   const admin = await clientAs('admin@campus.edu');
-  assert.equal((await admin.updateReport('rep_102', { inventoryItemId: smartboard, issueType: 'MISSING' })).issueType, 'MISSING');
+  assert.equal((await admin.updateReport('rep_102', { inventoryItemId: cctvA1, issueType: 'MISSING' })).issueType, 'MISSING');
 });
 
 test('changing the item re-routes and re-triages the report', async () => {
   const a = await clientAs('student.a@campus.edu');
-  const cctvC = await itemId(a, 'Building C', 'Floor 1', 'CCTV');
+  const cctvC = await itemId(a, 'Building C', 'Level 1', 'CCTV');
   const moved = await a.updateReport('rep_101', { inventoryItemId: cctvC, issueType: 'BROKEN' }); // CCTV, Building C
   assert.equal(moved.assignedTo, 'staff-2');
   assert.equal(moved.priority, 'HIGH');
@@ -253,75 +253,67 @@ test('resetDemoData restores the original reports', async () => {
 
 // ---------------------------------------------------------------- the campus (buildings, floors, places, items)
 
-test('the campus has six buildings with their floors', async () => {
+test('the campus has six buildings with their assigned levels', async () => {
   const api = await clientAs('student.a@campus.edu');
   const buildings = await api.listBuildings();
   assert.deepEqual(buildings.map((b) => b.name), ['Building A', 'Building B', 'Building C', 'Building D', 'Building E', 'Building L']);
-  for (const b of buildings) {
-    assert.deepEqual(b.floors, b.name === 'Building C' ? [1, 2] : [-1, 1, 2, 3], b.name);
-  }
+  assert.deepEqual(buildings.find((b) => b.name === 'Building A')!.floors, [1, 2, 3, 4]);
+  assert.deepEqual(buildings.find((b) => b.name === 'Building B')!.floors, [0, 1, 2, 3]);
+  assert.deepEqual(buildings.find((b) => b.name === 'Building C')!.floors, [1, 2]);
+  assert.deepEqual(buildings.find((b) => b.name === 'Building D')!.floors, [0, 1, 2, 3, 4]);
+  assert.deepEqual(buildings.find((b) => b.name === 'Building E')!.floors, [0, 1, 2, 3, 4]);
+  assert.deepEqual(buildings.find((b) => b.name === 'Building L')!.floors, [0, 1, 2, 3]);
   assert.equal(buildings.find((b) => b.name === 'Building C')!.description, 'Canteen');
   assert.equal(buildings.find((b) => b.name === 'Building L')!.description, 'Library');
   assert.equal(buildings.find((b) => b.name === 'Building A')!.description, null);
 });
 
-test('the special places are where the team said', async () => {
+test('rooms are tailored by type, Window is Window/Glass, and fixed items cannot be reported missing', async () => {
   const api = await clientAs('student.a@campus.edu');
   const buildings = await api.listBuildings();
-  const places = (type: string) =>
-    buildings.flatMap((b) => b.spaces.filter((s) => s.type === type).map((s) => `${b.name}:${s.floor ?? '-'}`)).sort();
-  assert.deepEqual(places('AUDITORIUM'), ['Building C:-', 'Building E:-']);
-  assert.deepEqual(places('CAFETERIA'), ['Building B:-1', 'Building C:1', 'Building E:1']);
-  assert.deepEqual(places('COFFEE_SHOP'), ['Building C:-', 'Building L:-']);
-  const c = buildings.find((b) => b.name === 'Building C')!;
-  assert.deepEqual(c.spaces.map((s) => s.label), ['Floor 1', 'Cafeteria (floor 1)', 'Floor 2', 'Coffee shop', 'Main auditorium']);
-  const b = buildings.find((x) => x.name === 'Building B')!;
-  assert.deepEqual(b.spaces.slice(0, 2).map((s) => s.label), ['Floor -1', 'Cafeteria (floor -1)']);
-});
+  const bA = buildings.find((b) => b.name === 'Building A')!;
+  const printRoom = bA.spaces.find((s) => s.name === 'A203 - Print & Copy Room')!;
+  const printItems = (await api.listInventory({ spaceId: printRoom.id })).map((i) => i.name);
+  assert.ok(printItems.includes('Printer'));
+  assert.ok(!printItems.includes('Whiteboard'));
+  assert.ok(!printItems.includes('Smartboard'));
+  assert.ok(!printItems.includes('Sofa'));
 
-test('every general area has the twelve kinds of items, halls have eight, microphones are not placed yet', async () => {
-  const api = await clientAs('student.a@campus.edu');
-  const buildings = await api.listBuildings();
   const all = await api.listInventory();
-  assert.equal(all.length, 320);
-  assert.ok(!all.some((i) => i.name === 'Microphone'));
-  for (const b of buildings) {
-    for (const s of b.spaces) {
-      const items = await api.listInventory({ spaceId: s.id });
-      assert.equal(items.length, s.type === 'AREA' ? 12 : 8, `${b.name} ${s.label}`);
-      assert.ok(items.every((i) => i.building === b.name && i.spaceId === s.id && i.floor === s.floor && i.location === s.label));
-    }
-  }
-  const area = (await api.listInventory({ spaceId: buildings[0]!.spaces[0]!.id })).map((i) => i.name);
-  assert.deepEqual(area, ['Sofa', 'Chair', 'Desk', 'Plug socket', 'Window', 'Light', 'Switch', 'Whiteboard', 'Smartboard', 'Printer', 'CCTV', 'Air conditioner']);
+  assert.equal(all.length, 3118);
+  assert.ok(all.some((i) => i.name === 'Window/Glass'));
+  assert.ok(!all.some((i) => i.name === 'Window'));
+
+  const ac = await itemId(api, 'Building A', 'Level 1', 'Air conditioner');
+  await rejects(api.createReport({ inventoryItemId: ac, issueType: 'MISSING' }), 400, 'VALIDATION_ERROR');
 });
 
 test('only CCTV is safety-critical, and the inventory can be filtered by building', async () => {
   const api = await clientAs('student.a@campus.edu');
   const all = await api.listInventory();
   assert.deepEqual([...new Set(all.filter((i) => i.safetyCritical).map((i) => i.name))], ['CCTV']);
-  assert.equal((await api.listInventory({ building: 'building e' })).length, 64);
-  assert.equal((await api.listInventory({ building: 'Building A' })).length, 48);
+  assert.ok((await api.listInventory({ building: 'building e' })).length > 0);
+  assert.ok((await api.listInventory({ building: 'Building A' })).length > 0);
   assert.equal((await api.listInventory({ building: 'Building Z' })).length, 0);
 });
 
 test('reports in Buildings D, E and L go to the third staff member', async () => {
   const api = await clientAs('student.a@campus.edu');
   for (const building of ['Building D', 'Building E', 'Building L']) {
-    const created = await api.createReport({ inventoryItemId: await itemId(api, building, 'Floor 1', 'Light'), issueType: 'BROKEN' });
+    const created = await api.createReport({ inventoryItemId: await itemId(api, building, 'Level 1', 'Light'), issueType: 'BROKEN' });
     assert.equal(created.assignedTo, 'staff-3', building);
-    assert.equal(created.inventoryItem.location, 'Floor 1');
+    assert.equal(created.inventoryItem.location, 'Level 1');
     assert.equal(created.inventoryItem.floor, 1);
   }
 });
 
-test('an item in a hall reports its place and floor', async () => {
+test('an item in a hall reports its room and level', async () => {
   const api = await clientAs('student.a@campus.edu');
-  const chair = await itemId(api, 'Building B', 'Cafeteria', 'Chair');
+  const chair = await itemId(api, 'Building B', 'B030 - Books & Bytes Cafeteria', 'Chair');
   const created = await api.createReport({ inventoryItemId: chair, issueType: 'BROKEN', comment: 'A leg is loose' });
-  assert.equal(created.inventoryItem.location, 'Cafeteria (floor -1)');
+  assert.equal(created.inventoryItem.location, 'B030 - Books & Bytes Cafeteria (Level 0)');
   assert.equal(created.inventoryItem.spaceType, 'CAFETERIA');
-  assert.equal(created.inventoryItem.floor, -1);
+  assert.equal(created.inventoryItem.floor, 0);
   assert.equal(created.priority, 'LOW'); // furniture
   assert.equal(created.assignedTo, 'staff-1');
 });

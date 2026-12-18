@@ -82,6 +82,7 @@ export default function EditReportScreen() {
   };
 
   const items = inventory.data ?? [];
+  const chosenItem = items.find((i) => i.id === itemId) ?? null;
   const chosenBuilding = buildings.data.find((b) => b.name === building) ?? null;
   return (
     <Screen
@@ -115,16 +116,24 @@ export default function EditReportScreen() {
       ) : null}
       <SectionTitle onGradient>What is it?</SectionTitle>
       {!spaceId ? (
-        <Text style={{ fontSize: fontSize.sm, color: colors.textMuted }}>Choose the building, the floor and the place first.</Text>
+        <Text style={{ fontSize: fontSize.sm, color: colors.textMuted }}>Choose the building, the level and the place first.</Text>
       ) : inventory.loading ? (
         <Loading />
       ) : inventory.error ? (
         <ErrorState error={inventory.error} onRetry={() => void inventory.reload()} />
       ) : (
-        <ItemGrid items={items} value={itemId} onChange={setItemId} />
+        <ItemGrid
+          items={items}
+          value={itemId}
+          onChange={(id) => {
+            setItemId(id);
+            const picked = items.find((x) => x.id === id);
+            if (picked && !picked.canBeMissing && issue === 'MISSING') setIssue('BROKEN');
+          }}
+        />
       )}
       <SectionTitle onGradient>What is wrong?</SectionTitle>
-      <IssuePicker value={issue} onChange={setIssue} />
+      <IssuePicker value={issue} onChange={setIssue} canBeMissing={chosenItem?.canBeMissing ?? report.data.inventoryItem.canBeMissing ?? true} />
       <Card style={{ gap: spacing.sm }}>
         <TextField label="Note (optional)" value={comment} onChangeText={setComment} multiline maxLength={COMMENT_MAX} autoCapitalize="sentences" />
         <Text style={{ fontSize: fontSize.xs, color: colors.textMuted }}>Changing the item can change the priority and who is assigned.</Text>

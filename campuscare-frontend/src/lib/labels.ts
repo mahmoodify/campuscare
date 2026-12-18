@@ -53,6 +53,7 @@ export function itemIcon(item: Pick<InventoryItem, 'name' | 'category'>): IconNa
   if (name.includes('window')) return 'grid-outline';
   if (name.includes('cctv') || name.includes('camera')) return 'videocam-outline';
   if (name.includes('printer')) return 'print-outline';
+  if (name.includes('computer')) return 'desktop-outline';
   if (name.includes('air conditioner') || name === 'ac') return 'snow-outline';
   if (name.includes('microphone')) return 'mic-outline';
   if (name.includes('exit')) return 'exit-outline';
@@ -96,9 +97,9 @@ export const SPACE_META: Record<SpaceType, { icon: IconName; help: string }> = {
   COFFEE_SHOP: { icon: 'cafe-outline', help: 'Coffee shop' },
 };
 
-/** Floor number -> text: -1 -> "Floor -1", 2 -> "Floor 2". */
+/** Level number -> text: 0 -> "Level 0", 2 -> "Level 2". */
 export function floorLabel(floor: number): string {
-  return `Floor ${floor}`;
+  return `Level ${floor}`;
 }
 
 /** The icon of a building tile: the library and the canteen have their own. */

@@ -52,6 +52,7 @@ export interface InventoryItem {
   /** Readable place: "Floor 2", "Cafeteria (floor -1)". */
   location: string;
   safetyCritical: boolean;
+  canBeMissing: boolean;
   spaceId: string;
   floor: number | null;
   space: string;
@@ -65,6 +66,7 @@ export interface ReportItemSummary {
   building: string;
   location: string;
   safetyCritical: boolean;
+  canBeMissing: boolean;
   spaceId: string;
   floor: number | null;
   space: string;

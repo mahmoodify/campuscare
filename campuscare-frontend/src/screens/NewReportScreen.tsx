@@ -151,7 +151,7 @@ export default function NewReportScreen() {
               />
               {chosenBuilding ? (
                 <>
-                  <SectionTitle>Floor and place</SectionTitle>
+                  <SectionTitle>Level and place</SectionTitle>
                   <PlacePicker
                     key={chosenBuilding.id}
                     building={chosenBuilding}
@@ -171,7 +171,15 @@ export default function NewReportScreen() {
             ) : inventory.error ? (
               <ErrorState error={inventory.error} onRetry={() => void inventory.reload()} />
             ) : (
-              <ItemGrid items={items} value={itemId} onChange={setItemId} />
+              <ItemGrid
+                items={items}
+                value={itemId}
+                onChange={(id) => {
+                  setItemId(id);
+                  const picked = items.find((x) => x.id === id);
+                  if (picked && !picked.canBeMissing && issue === 'MISSING') setIssue('BROKEN');
+                }}
+              />
             )
           ) : null}
           {step === 2 ? (
@@ -184,7 +192,7 @@ export default function NewReportScreen() {
                   </Text>
                 </Card>
               ) : null}
-              <IssuePicker value={issue} onChange={setIssue} />
+              <IssuePicker value={issue} onChange={setIssue} canBeMissing={chosenItem?.canBeMissing ?? true} />
               {showNote ? (
                 <Card>
                   <TextField label="Note (optional)" value={comment} onChangeText={setComment} multiline maxLength={COMMENT_MAX} autoCapitalize="sentences" placeholder="For example: the light flickers" />
