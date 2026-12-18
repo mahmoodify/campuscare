@@ -231,6 +231,7 @@ export function normalizeItem(i: Json): InventoryItem {
     building: i.building,
     location: i.location ?? '',
     safetyCritical: Boolean(i.safetyCritical),
+    canBeMissing: i.canBeMissing !== undefined ? Boolean(i.canBeMissing) : true,
     spaceId: i.spaceId != null ? String(i.spaceId) : '',
     floor: typeof i.floor === 'number' ? i.floor : null,
     space: i.space ?? i.location ?? '',
