@@ -14,7 +14,7 @@ export function BuildingPicker({ buildings, value, onChange }: { buildings: Buil
           key={b.id}
           icon={buildingIcon(b)}
           label={b.name}
-          sublabel={b.description ?? `${b.floors.length} floors`}
+          sublabel={b.description ?? `${b.floors.length} levels`}
           selected={value === b.name}
           onPress={() => onChange(b.name)}
         />
@@ -53,7 +53,7 @@ export function PlacePicker({ building, value, onChange }: { building: Building;
         {hasUnplaced ? <Chip label="Other places" selected={active === 'other'} onPress={() => pick('other')} /> : null}
       </ChipRow>
       {active === null ? (
-        <Text style={{ fontSize: fontSize.sm, color: colors.onGradientMuted }}>Choose the floor first.</Text>
+        <Text style={{ fontSize: fontSize.sm, color: colors.onGradientMuted }}>Choose the level first.</Text>
       ) : (
         <TileGrid>
           {shown.map((s) => (
@@ -61,7 +61,7 @@ export function PlacePicker({ building, value, onChange }: { building: Building;
               key={s.id}
               icon={SPACE_META[s.type].icon}
               label={s.name}
-              sublabel={s.type === 'AREA' ? SPACE_META.AREA.help : s.floor === null ? 'Floor not set yet' : floorLabel(s.floor)}
+              sublabel={s.type === 'AREA' ? SPACE_META.AREA.help : s.floor === null ? 'Level not set yet' : floorLabel(s.floor)}
               selected={value === s.id}
               onPress={() => onChange(s.id)}
             />
@@ -90,15 +90,39 @@ export function ItemGrid({ items, value, onChange }: { items: InventoryItem[]; v
   );
 }
 
-/** Step "Problem": broken or missing. */
-export function IssuePicker({ value, onChange }: { value: IssueType | null; onChange: (issue: IssueType) => void }) {
-  const { spacing } = useTheme();
-  const types: IssueType[] = ['BROKEN', 'MISSING'];
+/** Step "Problem": broken or missing (hides "Missing" for fixed items that cannot go missing). */
+export function IssuePicker({
+  value,
+  onChange,
+  canBeMissing = true,
+}: {
+  value: IssueType | null;
+  onChange: (issue: IssueType) => void;
+  canBeMissing?: boolean;
+}) {
+  const { colors, spacing, fontSize } = useTheme();
+  const types: IssueType[] = canBeMissing ? ['BROKEN', 'MISSING'] : ['BROKEN'];
   return (
-    <View style={{ flexDirection: 'row', gap: spacing.md }} accessibilityRole="radiogroup">
-      {types.map((t) => (
-        <IconTile key={t} large icon={ISSUE_META[t].icon} label={ISSUE_META[t].label} sublabel={ISSUE_META[t].help} tone={ISSUE_META[t].tone} selected={value === t} onPress={() => onChange(t)} />
-      ))}
+    <View style={{ gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', gap: spacing.md }} accessibilityRole="radiogroup">
+        {types.map((t) => (
+          <IconTile
+            key={t}
+            large
+            icon={ISSUE_META[t].icon}
+            label={ISSUE_META[t].label}
+            sublabel={ISSUE_META[t].help}
+            tone={ISSUE_META[t].tone}
+            selected={value === t}
+            onPress={() => onChange(t)}
+          />
+        ))}
+      </View>
+      {!canBeMissing ? (
+        <Text style={{ fontSize: fontSize.xs, color: colors.onGradientMuted }}>
+          This fixed item can only be reported as broken.
+        </Text>
+      ) : null}
     </View>
   );
 }
