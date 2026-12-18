@@ -56,9 +56,9 @@ test('each role only sees its own reports', async () => {
   const own = await student.listReports({ perPage: 100 });
   assert.ok(own.items.length > 0 && own.items.every((r) => r.ownerId === 'user-a'));
 
-  const staff = await clientAs('staff.2@campus.edu');
+  const staff = await clientAs('staff.1@campus.edu');
   const assigned = await staff.listReports({ perPage: 100 });
-  assert.ok(assigned.items.length > 0 && assigned.items.every((r) => r.assignedTo === 'staff-2'));
+  assert.ok(assigned.items.length > 0 && assigned.items.every((r) => r.assignedTo === 'staff-1'));
 
   const admin = await clientAs('admin@campus.edu');
   const all = await admin.listReports({ perPage: 100 });
@@ -169,7 +169,7 @@ test('changing the item re-routes and re-triages the report', async () => {
   const a = await clientAs('student.a@campus.edu');
   const cctvC = await itemId(a, 'Building C', 'Level 1', 'CCTV');
   const moved = await a.updateReport('rep_101', { inventoryItemId: cctvC, issueType: 'BROKEN' }); // CCTV, Building C
-  assert.equal(moved.assignedTo, 'staff-2');
+  assert.equal(moved.assignedTo, 'staff-1');
   assert.equal(moved.priority, 'HIGH');
 });
 
@@ -297,14 +297,23 @@ test('only CCTV is safety-critical, and the inventory can be filtered by buildin
   assert.equal((await api.listInventory({ building: 'Building Z' })).length, 0);
 });
 
-test('reports in Buildings D, E and L go to the third staff member', async () => {
-  const api = await clientAs('student.a@campus.edu');
-  for (const building of ['Building D', 'Building E', 'Building L']) {
+test('reports from Bakhtiyar in any building go to Farid and notify Admin', async () => {
+  const api = new MockApiClient({ now: () => NOW });
+  const bakhtiyar = await api.login('student.b@campus.edu', DEMO_PASSWORD);
+  api.setToken(bakhtiyar.token);
+  for (const building of ['Building C', 'Building D', 'Building E', 'Building L']) {
     const created = await api.createReport({ inventoryItemId: await itemId(api, building, 'Level 1', 'Light'), issueType: 'BROKEN' });
-    assert.equal(created.assignedTo, 'staff-3', building);
+    assert.equal(created.assignedTo, 'staff-1', building);
+    assert.equal(created.assignedToName, 'Farid Maintenance');
     assert.equal(created.inventoryItem.location, 'Level 1');
     assert.equal(created.inventoryItem.floor, 1);
   }
+  const farid = await api.login('staff.1@campus.edu', DEMO_PASSWORD);
+  api.setToken(farid.token);
+  assert.ok((await api.listNotifications()).some((n) => n.title === 'New report: Light'));
+  const admin = await api.login('admin@campus.edu', DEMO_PASSWORD);
+  api.setToken(admin.token);
+  assert.ok((await api.listNotifications()).some((n) => n.title === 'New report: Light'));
 });
 
 test('an item in a hall reports its room and level', async () => {

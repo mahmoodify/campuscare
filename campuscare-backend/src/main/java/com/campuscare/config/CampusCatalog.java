@@ -5,8 +5,6 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
-import com.campuscare.domain.SpaceKind;
-
 /**
  * The campus structure and inventory: six buildings, their levels, numbered rooms/halls, and room-appropriate items.
  * {@link DemoDataLoader} uses this for H2; Flyway migration V4 mirrors the exact same data for PostgreSQL.

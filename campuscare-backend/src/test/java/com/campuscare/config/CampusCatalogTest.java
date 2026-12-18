@@ -10,8 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
-import com.campuscare.domain.SpaceKind;
-
 /** Checks the campus rooms, levels, room-appropriate inventory, Window/Glass naming, and canBeMissing rules. */
 class CampusCatalogTest {
 

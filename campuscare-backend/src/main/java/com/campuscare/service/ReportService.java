@@ -111,6 +111,11 @@ public class ReportService {
                 input.item(), input.type(), input.note(), result.priority(), result.aiTriaged(), user, staff, clock.instant()));
 
         if (staff != null) notifications.notifyNewReport(staff, report);
+        for (AppUser admin : users.findByRole(Role.ADMIN)) {
+            if (!admin.getId().equals(user.getId())) {
+                notifications.notifyNewReport(admin, report);
+            }
+        }
         return ReportDto.from(report);
     }
 

@@ -94,6 +94,10 @@ public class DemoDataLoader implements ApplicationRunner {
         AppUser farid = new AppUser("Farid Maintenance", "staff.1@campus.edu", hash, Role.STAFF);
         farid.getBuildings().add(a);
         farid.getBuildings().add(building("Building B"));
+        farid.getBuildings().add(c);
+        farid.getBuildings().add(building("Building D"));
+        farid.getBuildings().add(building("Building E"));
+        farid.getBuildings().add(building("Building L"));
         users.save(farid);
         AppUser leyla = new AppUser("Leyla Maintenance", "staff.2@campus.edu", hash, Role.STAFF);
         leyla.getBuildings().add(c);
@@ -103,7 +107,7 @@ public class DemoDataLoader implements ApplicationRunner {
         murad.getBuildings().add(building("Building E"));
         murad.getBuildings().add(building("Building L"));
         users.save(murad);
-        users.save(new AppUser("Admin Office", "admin@campus.edu", hash, Role.ADMIN));
+        AppUser admin = users.save(new AppUser("Admin Office", "admin@campus.edu", hash, Role.ADMIN));
 
         InventoryItem light = item("Building A", "Level 2", "Light");
         InventoryItem smartboard = item("Building B", "B101 - Classroom", "Smartboard");
@@ -116,15 +120,19 @@ public class DemoDataLoader implements ApplicationRunner {
         Report r1 = report(now, light, IssueType.BROKEN, "Flickers all the time", ReportStatus.PENDING, Priority.MEDIUM, true, aysel, farid, mins(300), null, null);
         Report r2 = report(now, smartboard, IssueType.BROKEN, "The screen stays black", ReportStatus.IN_PROGRESS, Priority.MEDIUM, true, aysel, farid, mins(26 * 60), mins(25 * 60 + 30), null);
         Report r3 = report(now, cctvA, IssueType.BROKEN, "Camera feed is offline", ReportStatus.PENDING, Priority.HIGH, true, bakhtiyar, farid, mins(120), null, null);
-        Report r4 = report(now, whiteboard, IssueType.BROKEN, "Marker tray is cracked", ReportStatus.RESOLVED, Priority.MEDIUM, true, bakhtiyar, leyla, mins(52 * 60), mins(51 * 60 + 15), mins(48 * 60 + 30));
+        Report r4 = report(now, whiteboard, IssueType.BROKEN, "Marker tray is cracked", ReportStatus.RESOLVED, Priority.MEDIUM, true, bakhtiyar, farid, mins(52 * 60), mins(51 * 60 + 15), mins(48 * 60 + 30));
         Report r5 = report(now, chair, IssueType.BROKEN, null, ReportStatus.PENDING, Priority.LOW, true, bakhtiyar, farid, mins(60), null, null);
-        Report r6 = report(now, cctvC, IssueType.BROKEN, "Lens cover is damaged", ReportStatus.IN_PROGRESS, Priority.HIGH, true, bakhtiyar, leyla, mins(8 * 60), mins(7 * 60), null);
+        Report r6 = report(now, cctvC, IssueType.BROKEN, "Lens cover is damaged", ReportStatus.IN_PROGRESS, Priority.HIGH, true, bakhtiyar, farid, mins(8 * 60), mins(7 * 60), null);
         Report r7 = report(now, airConditioner, IssueType.BROKEN, "It only blows warm air", ReportStatus.RESOLVED, Priority.MEDIUM, false, aysel, farid, mins(74 * 60), mins(72 * 60), mins(70 * 60));
         List<Report> all = List.of(r1, r2, r3, r4, r5, r6, r7);
 
         note(farid, NotificationType.NEW_REPORT, "New report: CCTV",
                 "CCTV is broken in Building A, Level 1. Priority HIGH.", r3, now.minus(mins(120)));
+        note(admin, NotificationType.NEW_REPORT, "New report: CCTV",
+                "CCTV is broken in Building A, Level 1. Priority HIGH.", r3, now.minus(mins(120)));
         note(farid, NotificationType.NEW_REPORT, "New report: Chair",
+                "Chair is broken in Building B, Level 2. Priority LOW.", r5, now.minus(mins(60)));
+        note(admin, NotificationType.NEW_REPORT, "New report: Chair",
                 "Chair is broken in Building B, Level 2. Priority LOW.", r5, now.minus(mins(60)));
         note(aysel, NotificationType.STATUS_CHANGED, "Report update: Smartboard",
                 "Maintenance has started inspecting this issue.", r2, now.minus(mins(25 * 60)));

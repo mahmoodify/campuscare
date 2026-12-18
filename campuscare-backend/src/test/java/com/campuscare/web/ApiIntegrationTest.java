@@ -1,5 +1,18 @@
 package com.campuscare.web;
 
+import com.campuscare.config.CampusCatalog;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.campuscare.repository.InventoryItemRepository;
+import com.campuscare.service.AiSimulation;
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -177,9 +190,9 @@ class ApiIntegrationTest {
     @Test
     void staffOnlySeeReportsAssignedToThem() throws Exception {
         call(get("/api/v1/reports"), LEYLA)
-                .andExpect(jsonPath("$.meta.total").value(2));
+                .andExpect(jsonPath("$.meta.total").value(0));
         call(get("/api/v1/reports"), FARID)
-                .andExpect(jsonPath("$.meta.total").value(5));
+                .andExpect(jsonPath("$.meta.total").value(7));
         call(get("/api/v1/reports/1"), LEYLA)
                 .andExpect(status().isNotFound());
     }
@@ -313,12 +326,17 @@ class ApiIntegrationTest {
     }
 
     @Test
-    void reportInBuildingCGoesToLeyla() throws Exception {
-        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building C", "C202 - ADA Innovation Center", "Printer"), "BROKEN", "Paper tray is jammed"))
+    void reportByBakhtiyarInAnyBuildingGoesToFaridAndNotifiesAdmin() throws Exception {
+        callJson(post("/api/v1/reports"), BAKHTIYAR, report(itemId("Building C", "C202 - ADA Innovation Center", "Printer"), "BROKEN", "Paper tray is jammed"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.priority").value("MEDIUM"))
-                .andExpect(jsonPath("$.data.assignedToName").value("Leyla Maintenance"))
+                .andExpect(jsonPath("$.data.assignedToName").value("Farid Maintenance"))
                 .andExpect(jsonPath("$.data.comment").value("Paper tray is jammed"));
+
+        call(get("/api/v1/notifications"), FARID)
+                .andExpect(jsonPath("$.data[0].title").value("New report: Printer"));
+        call(get("/api/v1/notifications"), ADMIN)
+                .andExpect(jsonPath("$.data[0].title").value("New report: Printer"));
     }
 
     @Test
@@ -368,7 +386,7 @@ class ApiIntegrationTest {
         callJson(put("/api/v1/reports/1"), AYSEL, report(itemId("Building C", "Level 1", "CCTV"), "BROKEN", null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.priority").value("HIGH"))
-                .andExpect(jsonPath("$.data.assignedToName").value("Leyla Maintenance"));
+                .andExpect(jsonPath("$.data.assignedToName").value("Farid Maintenance"));
     }
 
     @Test
