@@ -108,6 +108,11 @@ public class ReportService {
                 input.item(), input.type(), input.note(), result.priority(), result.aiTriaged(), user, staff, clock.instant()));
 
         if (staff != null) notifications.notifyNewReport(staff, report);
+        for (AppUser admin : users.findByRole(Role.ADMIN)) {
+            if (!admin.getId().equals(user.getId())) {
+                notifications.notifyNewReport(admin, report);
+            }
+        }
         return ReportDto.from(report);
     }
 
@@ -238,7 +243,11 @@ public class ReportService {
                 type = null;
             }
         }
-        if (type == null) issues.add(new FieldIssue("issueType", "Choose what is wrong: broken or missing."));
+        if (type == null) {
+            issues.add(new FieldIssue("issueType", "Choose what is wrong: broken or missing."));
+        } else if (item != null && type == IssueType.MISSING && !item.isCanBeMissing()) {
+            issues.add(new FieldIssue("issueType", item.getName() + " cannot be reported as missing. Choose broken instead."));
+        }
 
         if (!noteText.isEmpty() && noteText.length() < NOTE_MIN) {
             issues.add(new FieldIssue("comment", "The note must have at least " + NOTE_MIN + " characters, or leave it empty."));
