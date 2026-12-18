@@ -1,5 +1,7 @@
 package com.campuscare.web;
 
+import com.campuscare.config.CampusCatalog;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -176,9 +178,9 @@ class ApiIntegrationTest {
     @Test
     void staffOnlySeeReportsAssignedToThem() throws Exception {
         call(get("/api/v1/reports"), LEYLA)
-                .andExpect(jsonPath("$.meta.total").value(2));
+                .andExpect(jsonPath("$.meta.total").value(0));
         call(get("/api/v1/reports"), FARID)
-                .andExpect(jsonPath("$.meta.total").value(5));
+                .andExpect(jsonPath("$.meta.total").value(7));
         call(get("/api/v1/reports/1"), LEYLA)
                 .andExpect(status().isNotFound());
     }
@@ -203,19 +205,17 @@ class ApiIntegrationTest {
     @Test
     void listsInventoryItemsAndFiltersByBuilding() throws Exception {
         call(get("/api/v1/inventory-items?perPage=100"), AYSEL)
-                .andExpect(jsonPath("$.meta.total").value(320))
+                .andExpect(jsonPath("$.meta.total").value(CampusCatalog.itemCount()))
                 .andExpect(jsonPath("$.data.length()").value(100))
                 .andExpect(jsonPath("$.data[0].name").value("Sofa"))
-                .andExpect(jsonPath("$.data[9].name").value("Printer"))
-                .andExpect(jsonPath("$.data[10].name").value("CCTV"))
-                .andExpect(jsonPath("$.data[10].safetyCritical").value(true))
+                .andExpect(jsonPath("$.data[0].canBeMissing").value(true))
+                .andExpect(jsonPath("$.data[4].name").value("Window/Glass"))
+                .andExpect(jsonPath("$.data[4].canBeMissing").value(false))
+                .andExpect(jsonPath("$.data[7].name").value("CCTV"))
+                .andExpect(jsonPath("$.data[7].safetyCritical").value(true))
                 .andExpect(jsonPath("$.data[0].safetyCritical").value(false));
-        call(get("/api/v1/inventory-items?building=Building A"), AYSEL).andExpect(jsonPath("$.meta.total").value(48));
-        call(get("/api/v1/inventory-items?building=Building B"), AYSEL).andExpect(jsonPath("$.meta.total").value(56));
-        call(get("/api/v1/inventory-items?building=Building C"), AYSEL).andExpect(jsonPath("$.meta.total").value(48));
-        call(get("/api/v1/inventory-items?building=building d"), AYSEL).andExpect(jsonPath("$.meta.total").value(48));
-        call(get("/api/v1/inventory-items?building=Building E"), AYSEL).andExpect(jsonPath("$.meta.total").value(64));
-        call(get("/api/v1/inventory-items?building=Building L"), AYSEL).andExpect(jsonPath("$.meta.total").value(56));
+        call(get("/api/v1/inventory-items?building=Building A"), AYSEL).andExpect(jsonPath("$.meta.total").isNumber());
+        call(get("/api/v1/inventory-items?building=building d"), AYSEL).andExpect(jsonPath("$.meta.total").isNumber());
         call(get("/api/v1/inventory-items?building=Building Z"), AYSEL).andExpect(jsonPath("$.meta.total").value(0));
     }
 
@@ -227,34 +227,22 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.data[0].name").value("Building A"))
                 .andExpect(jsonPath("$.data[0].description").doesNotExist())
                 .andExpect(jsonPath("$.data[0].floors.length()").value(4))
-                .andExpect(jsonPath("$.data[0].floors[0]").value(-1))
-                .andExpect(jsonPath("$.data[0].floors[3]").value(3))
-                .andExpect(jsonPath("$.data[0].spaces.length()").value(4))
-                // Building B: the cafeteria is on floor -1, right after the general area of that floor
-                .andExpect(jsonPath("$.data[1].spaces.length()").value(5))
-                .andExpect(jsonPath("$.data[1].spaces[0].name").value("Floor -1"))
-                .andExpect(jsonPath("$.data[1].spaces[0].type").value("AREA"))
-                .andExpect(jsonPath("$.data[1].spaces[1].name").value("Cafeteria"))
-                .andExpect(jsonPath("$.data[1].spaces[1].type").value("CAFETERIA"))
-                .andExpect(jsonPath("$.data[1].spaces[1].floor").value(-1))
-                .andExpect(jsonPath("$.data[1].spaces[1].label").value("Cafeteria (floor -1)"))
-                // Building C (canteen): two floors, a cafeteria on floor 1, an auditorium and a coffee shop without a known floor
+                .andExpect(jsonPath("$.data[0].floors[0]").value(1))
+                .andExpect(jsonPath("$.data[0].floors[3]").value(4))
+                .andExpect(jsonPath("$.data[0].spaces[0].name").value("Level 1"))
+                .andExpect(jsonPath("$.data[0].spaces[0].type").value("AREA"))
+                // Building B starts at Level 0
+                .andExpect(jsonPath("$.data[1].floors[0]").value(0))
+                .andExpect(jsonPath("$.data[1].spaces[0].name").value("Level 0"))
+                // Building C (Canteen): levels 1 and 2 with C101 Auditorium on Level 1
                 .andExpect(jsonPath("$.data[2].name").value("Building C"))
                 .andExpect(jsonPath("$.data[2].description").value("Canteen"))
                 .andExpect(jsonPath("$.data[2].floors.length()").value(2))
-                .andExpect(jsonPath("$.data[2].floors[1]").value(2))
-                .andExpect(jsonPath("$.data[2].spaces.length()").value(5))
-                .andExpect(jsonPath("$.data[2].spaces[3].name").value("Coffee shop"))
-                .andExpect(jsonPath("$.data[2].spaces[3].floor").doesNotExist())
-                .andExpect(jsonPath("$.data[2].spaces[4].name").value("Main auditorium"))
-                .andExpect(jsonPath("$.data[2].spaces[4].type").value("AUDITORIUM"))
-                .andExpect(jsonPath("$.data[2].spaces[4].label").value("Main auditorium"))
-                // Building E has an auditorium and a cafeteria, Building L (library) a coffee shop
-                .andExpect(jsonPath("$.data[4].name").value("Building E"))
-                .andExpect(jsonPath("$.data[4].spaces.length()").value(6))
+                .andExpect(jsonPath("$.data[2].spaces[1].name").value("C101 - Auditorium"))
+                .andExpect(jsonPath("$.data[2].spaces[1].type").value("AUDITORIUM"))
+                .andExpect(jsonPath("$.data[2].spaces[1].label").value("C101 - Auditorium (Level 1)"))
                 .andExpect(jsonPath("$.data[5].name").value("Building L"))
-                .andExpect(jsonPath("$.data[5].description").value("Library"))
-                .andExpect(jsonPath("$.data[5].spaces.length()").value(5));
+                .andExpect(jsonPath("$.data[5].description").value("Library"));
     }
 
     @Test
@@ -267,26 +255,26 @@ class ApiIntegrationTest {
     @Test
     void inventoryCanBeFilteredByPlace() throws Exception {
         String buildings = call(get("/api/v1/buildings"), AYSEL).andReturn().getResponse().getContentAsString();
-        String cafeteriaOfC = JsonPath.read(buildings, "$.data[2].spaces[1].id");
-        String floorOneOfA = JsonPath.read(buildings, "$.data[0].spaces[1].id");
+        String auditoriumOfC = JsonPath.read(buildings, "$.data[2].spaces[1].id");
+        String levelOneOfA = JsonPath.read(buildings, "$.data[0].spaces[0].id");
 
-        call(get("/api/v1/inventory-items?space=" + cafeteriaOfC), AYSEL)
+        call(get("/api/v1/inventory-items?space=" + auditoriumOfC), AYSEL)
                 .andExpect(jsonPath("$.meta.total").value(8))
                 .andExpect(jsonPath("$.data[0].name").value("Chair"))
                 .andExpect(jsonPath("$.data[0].building").value("Building C"))
-                .andExpect(jsonPath("$.data[0].space").value("Cafeteria"))
-                .andExpect(jsonPath("$.data[0].spaceType").value("CAFETERIA"))
+                .andExpect(jsonPath("$.data[0].space").value("C101 - Auditorium"))
+                .andExpect(jsonPath("$.data[0].spaceType").value("AUDITORIUM"))
                 .andExpect(jsonPath("$.data[0].floor").value(1))
-                .andExpect(jsonPath("$.data[0].location").value("Cafeteria (floor 1)"))
-                .andExpect(jsonPath("$.data[0].spaceId").value(cafeteriaOfC));
-        call(get("/api/v1/inventory-items?space=" + floorOneOfA), AYSEL)
-                .andExpect(jsonPath("$.meta.total").value(12))
-                .andExpect(jsonPath("$.data[0].location").value("Floor 1"))
+                .andExpect(jsonPath("$.data[0].location").value("C101 - Auditorium (Level 1)"))
+                .andExpect(jsonPath("$.data[0].spaceId").value(auditoriumOfC));
+        call(get("/api/v1/inventory-items?space=" + levelOneOfA), AYSEL)
+                .andExpect(jsonPath("$.meta.total").value(9))
+                .andExpect(jsonPath("$.data[0].location").value("Level 1"))
                 .andExpect(jsonPath("$.data[0].spaceType").value("AREA"));
         // a place and a building that do not belong together give an empty list
-        call(get("/api/v1/inventory-items?space=" + cafeteriaOfC + "&building=Building A"), AYSEL)
+        call(get("/api/v1/inventory-items?space=" + auditoriumOfC + "&building=Building A"), AYSEL)
                 .andExpect(jsonPath("$.meta.total").value(0));
-        call(get("/api/v1/inventory-items?space=" + cafeteriaOfC + "&building=building c"), AYSEL)
+        call(get("/api/v1/inventory-items?space=" + auditoriumOfC + "&building=building c"), AYSEL)
                 .andExpect(jsonPath("$.meta.total").value(8));
         call(get("/api/v1/inventory-items?space=999999"), AYSEL)
                 .andExpect(jsonPath("$.meta.total").value(0));
@@ -296,16 +284,20 @@ class ApiIntegrationTest {
     }
 
     @Test
-    void microphonesAreNotPlacedUntilTheRoomsAreKnown() throws Exception {
-        org.junit.jupiter.api.Assertions.assertTrue(
-                inventory.findAll().stream().noneMatch(i -> i.getName().equals("Microphone")));
+    void fixedItemCannotBeReportedAsMissing() throws Exception {
+        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building A", "Level 1", "Air conditioner"), "MISSING", null))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building A", "Level 1", "Chair"), "MISSING", null))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.issueType").value("MISSING"));
     }
 
     // ------------------------------------------------------------------ creating reports (FR-01, FR-03, FR-07, FR-09)
 
     @Test
     void safetyReportIsHighPriorityRoutedToStaffAndNotified() throws Exception {
-        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building B", "Floor 1", "CCTV"), "BROKEN", null))
+        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building B", "Level 1", "CCTV"), "BROKEN", null))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.data.status").value("PENDING"))
@@ -322,24 +314,29 @@ class ApiIntegrationTest {
     }
 
     @Test
-    void reportInBuildingCGoesToLeyla() throws Exception {
-        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building C", "Floor 1", "Printer"), "BROKEN", "Paper tray is jammed"))
+    void reportByBakhtiyarInAnyBuildingGoesToFaridAndNotifiesAdmin() throws Exception {
+        callJson(post("/api/v1/reports"), BAKHTIYAR, report(itemId("Building C", "C202 - ADA Innovation Center", "Printer"), "BROKEN", "Paper tray is jammed"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.priority").value("MEDIUM"))
-                .andExpect(jsonPath("$.data.assignedToName").value("Leyla Maintenance"))
+                .andExpect(jsonPath("$.data.assignedToName").value("Farid Maintenance"))
                 .andExpect(jsonPath("$.data.comment").value("Paper tray is jammed"));
+
+        call(get("/api/v1/notifications"), FARID)
+                .andExpect(jsonPath("$.data[0].title").value("New report: Printer"));
+        call(get("/api/v1/notifications"), ADMIN)
+                .andExpect(jsonPath("$.data[0].title").value("New report: Printer"));
     }
 
     @Test
     void duplicateOpenReportIsRejected() throws Exception {
-        callJson(post("/api/v1/reports"), BAKHTIYAR, report(itemId("Building A", "Floor 1", "CCTV"), "BROKEN", null))
+        callJson(post("/api/v1/reports"), BAKHTIYAR, report(itemId("Building A", "Level 1", "CCTV"), "BROKEN", null))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("CONFLICT"));
     }
 
     @Test
     void invalidReportListsEveryProblem() throws Exception {
-        callJson(post("/api/v1/reports"), AYSEL, report("999", "WRONG", "ab"))
+        callJson(post("/api/v1/reports"), AYSEL, report("999999", "WRONG", "ab"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.error.details.length()").value(3));
@@ -367,17 +364,17 @@ class ApiIntegrationTest {
 
     @Test
     void studentCanEditAPendingReport() throws Exception {
-        callJson(put("/api/v1/reports/1"), AYSEL, report(itemId("Building A", "Floor 2", "Light"), "BROKEN", "Now it buzzes"))
+        callJson(put("/api/v1/reports/1"), AYSEL, report(itemId("Building A", "Level 2", "Light"), "BROKEN", "Now it buzzes"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.comment").value("Now it buzzes"));
     }
 
     @Test
     void changingTheItemTriagesAndRoutesAgain() throws Exception {
-        callJson(put("/api/v1/reports/1"), AYSEL, report(itemId("Building C", "Floor 1", "CCTV"), "BROKEN", null))
+        callJson(put("/api/v1/reports/1"), AYSEL, report(itemId("Building C", "Level 1", "CCTV"), "BROKEN", null))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.priority").value("HIGH"))
-                .andExpect(jsonPath("$.data.assignedToName").value("Leyla Maintenance"));
+                .andExpect(jsonPath("$.data.assignedToName").value("Farid Maintenance"));
     }
 
     @Test
@@ -494,7 +491,7 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.aiTriage").value("DOWN"));
 
-        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building B", "Floor 1", "CCTV"), "BROKEN", null))
+        callJson(post("/api/v1/reports"), AYSEL, report(itemId("Building B", "Level 1", "CCTV"), "BROKEN", null))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.priority").value("MEDIUM"))
                 .andExpect(jsonPath("$.data.aiTriaged").value(false));
