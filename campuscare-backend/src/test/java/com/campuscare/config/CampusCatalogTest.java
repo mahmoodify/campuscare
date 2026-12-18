@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
-/** The campus facts the team gave, checked against the catalog (the same data as migration V4). */
+/** Checks the campus rooms, levels, room-appropriate inventory, Window/Glass naming, and canBeMissing rules. */
 class CampusCatalogTest {
 
     private static List<CampusCatalog.SpaceSpec> spacesOf(String building) {
@@ -27,26 +27,28 @@ class CampusCatalogTest {
     }
 
     @Test
-    void everyBuildingHasTheFloorsMinusOneToThreeExceptCWhichHasTwo() {
-        for (CampusCatalog.BuildingSpec b : CampusCatalog.buildings()) {
-            if (b.name().equals("Building C")) assertEquals(List.of(1, 2), b.floors());
-            else assertEquals(List.of(-1, 1, 2, 3), b.floors(), b.name());
-        }
-    }
+    void everyBuildingHasItsAssignedLevelsAndCommonAreas() {
+        assertEquals(List.of(1, 2, 3, 4), CampusCatalog.buildings().get(0).floors());
+        assertEquals(List.of(0, 1, 2, 3), CampusCatalog.buildings().get(1).floors());
+        assertEquals(List.of(1, 2), CampusCatalog.buildings().get(2).floors());
+        assertEquals(List.of(0, 1, 2, 3, 4), CampusCatalog.buildings().get(3).floors());
+        assertEquals(List.of(0, 1, 2, 3, 4), CampusCatalog.buildings().get(4).floors());
+        assertEquals(List.of(0, 1, 2, 3), CampusCatalog.buildings().get(5).floors());
 
-    @Test
-    void everyFloorHasExactlyOneGeneralArea() {
         for (CampusCatalog.BuildingSpec b : CampusCatalog.buildings()) {
-            List<Integer> areaFloors = spacesOf(b.name()).stream().filter(s -> s.kind() == SpaceKind.AREA).map(CampusCatalog.SpaceSpec::floor).toList();
-            assertEquals(b.floors(), areaFloors, b.name());
+            List<CampusCatalog.SpaceSpec> areas = spacesOf(b.name()).stream().filter(s -> s.kind() == SpaceKind.AREA).toList();
+            assertEquals(b.floors(), areas.stream().map(CampusCatalog.SpaceSpec::floor).toList(), b.name());
+            for (CampusCatalog.SpaceSpec a : areas) {
+                assertEquals("Level " + a.floor(), a.name());
+            }
         }
     }
 
     @Test
     void auditoriumsCafeteriasAndCoffeeShopsAreInTheRightBuildings() {
         assertEquals(Set.of("Building E", "Building C"), buildingsWith(SpaceKind.AUDITORIUM));
-        assertEquals(Set.of("Building B", "Building E", "Building C"), buildingsWith(SpaceKind.CAFETERIA));
-        assertEquals(Set.of("Building L", "Building C"), buildingsWith(SpaceKind.COFFEE_SHOP));
+        assertEquals(Set.of("Building B", "Building C"), buildingsWith(SpaceKind.CAFETERIA));
+        assertEquals(Set.of("Building E", "Building L", "Building C"), buildingsWith(SpaceKind.COFFEE_SHOP));
     }
 
     private static Set<String> buildingsWith(SpaceKind kind) {
@@ -54,56 +56,71 @@ class CampusCatalogTest {
     }
 
     @Test
-    void cafeteriasAreOnTheFloorsTheTeamNamed() {
-        assertEquals(-1, floorOf("Building B", SpaceKind.CAFETERIA));
-        assertEquals(1, floorOf("Building E", SpaceKind.CAFETERIA));
-        assertEquals(1, floorOf("Building C", SpaceKind.CAFETERIA));
-    }
-
-    private static Integer floorOf(String building, SpaceKind kind) {
-        return spacesOf(building).stream().filter(s -> s.kind() == kind).findFirst().orElseThrow().floor();
-    }
-
-    @Test
-    void placeNamesAreUniqueInsideABuildingAndFloorsAreOnlyMissingOnAuditoriumsAndCoffeeShops() {
+    void placeNamesAreUniqueInsideABuildingAndEverySpaceHasALevel() {
         Set<String> seen = new HashSet<>();
         for (CampusCatalog.SpaceSpec s : CampusCatalog.spaces()) {
             assertTrue(seen.add(s.building() + "/" + s.name()), "duplicate " + s);
-            if (s.floor() == null) assertTrue(s.kind() == SpaceKind.AUDITORIUM || s.kind() == SpaceKind.COFFEE_SHOP, s.toString());
+            assertTrue(s.floor() != null, "missing level on " + s);
         }
     }
 
     @Test
-    void everyBuildingHasThePromisedItemsInTheGeneralAreaOfEveryFloor() {
-        List<String> promised = List.of("Sofa", "Chair", "Desk", "Plug socket", "Window", "Light", "Switch", "Whiteboard", "Smartboard", "Printer", "CCTV", "Air conditioner");
-        List<String> inAreas = CampusCatalog.itemTypes().stream().filter(t -> t.standsIn(SpaceKind.AREA)).map(CampusCatalog.ItemType::name).toList();
-        assertEquals(promised, inAreas);
-    }
-
-    @Test
-    void cctvIsTheOnlySafetyCriticalItem() {
+    void windowIsNamedWindowGlassAndCctvIsSafetyCritical() {
+        List<String> names = CampusCatalog.itemTypes().stream().map(CampusCatalog.ItemType::name).toList();
+        assertTrue(names.contains("Window/Glass"));
+        assertFalse(names.contains("Window"));
         List<String> critical = CampusCatalog.itemTypes().stream().filter(CampusCatalog.ItemType::safetyCritical).map(CampusCatalog.ItemType::name).toList();
         assertEquals(List.of("CCTV"), critical);
     }
 
     @Test
-    void microphonesExistAsAKindButAreNotPlacedYet() {
-        assertTrue(CampusCatalog.itemTypes().stream().anyMatch(t -> t.name().equals("Microphone")));
-        for (SpaceKind kind : SpaceKind.values()) {
-            assertFalse(CampusCatalog.itemTypes().stream().filter(t -> t.name().equals("Microphone")).anyMatch(t -> t.standsIn(kind)), kind.name());
-        }
+    void printRoomsDoNotHaveWhiteboardSmartboardOrSofa() {
+        List<String> inPrintRoom = CampusCatalog.itemTypes().stream()
+                .filter(t -> t.standsIn(CampusCatalog.RoomProfile.PRINT_ROOM))
+                .map(CampusCatalog.ItemType::name)
+                .toList();
+        assertTrue(inPrintRoom.contains("Printer"));
+        assertFalse(inPrintRoom.contains("Whiteboard"));
+        assertFalse(inPrintRoom.contains("Smartboard"));
+        assertFalse(inPrintRoom.contains("Sofa"));
     }
 
     @Test
-    void hallsGetOnlyTheItemsThatMakeSenseInAHall() {
-        List<String> inHalls = CampusCatalog.itemTypes().stream().filter(t -> t.standsIn(SpaceKind.CAFETERIA)).map(CampusCatalog.ItemType::name).toList();
-        assertEquals(List.of("Chair", "Desk", "Plug socket", "Window", "Light", "Switch", "CCTV", "Air conditioner"), inHalls);
+    void fixedFixturesCannotBeReportedMissingWhileMovableItemsCan() {
+        Set<String> canMiss = CampusCatalog.itemTypes().stream()
+                .filter(CampusCatalog.ItemType::canBeMissing)
+                .map(CampusCatalog.ItemType::name)
+                .collect(Collectors.toSet());
+        assertTrue(canMiss.contains("Chair"));
+        assertTrue(canMiss.contains("Desk"));
+        assertTrue(canMiss.contains("Sofa"));
+        assertTrue(canMiss.contains("CCTV"));
+        assertTrue(canMiss.contains("Computer"));
+        assertTrue(canMiss.contains("Microphone"));
+
+        assertFalse(canMiss.contains("Air conditioner"));
+        assertFalse(canMiss.contains("Window/Glass"));
+        assertFalse(canMiss.contains("Light"));
+        assertFalse(canMiss.contains("Plug socket"));
+        assertFalse(canMiss.contains("Switch"));
+        assertFalse(canMiss.contains("Whiteboard"));
+        assertFalse(canMiss.contains("Smartboard"));
+        assertFalse(canMiss.contains("Printer"));
     }
 
     @Test
-    void theTotalsMatchTheMigration() {
-        assertEquals(29, CampusCatalog.spaces().size());
-        assertEquals(22 * 12 + 7 * 8, CampusCatalog.itemCount());
-        assertEquals(320, CampusCatalog.itemCount());
+    void microphonesArePlacedInAuditoriumsConferenceAndCreativeRooms() {
+        CampusCatalog.ItemType mic = CampusCatalog.itemTypes().stream()
+                .filter(t -> t.name().equals("Microphone")).findFirst().orElseThrow();
+        assertTrue(mic.standsIn(CampusCatalog.RoomProfile.AUDITORIUM));
+        assertTrue(mic.standsIn(CampusCatalog.RoomProfile.CONFERENCE));
+        assertTrue(mic.standsIn(CampusCatalog.RoomProfile.CREATIVE));
+        assertFalse(mic.standsIn(CampusCatalog.RoomProfile.PRINT_ROOM));
+    }
+
+    @Test
+    void theTotalsMatchTheCatalog() {
+        assertEquals(368, CampusCatalog.spaces().size());
+        assertEquals(3118, CampusCatalog.itemCount());
     }
 }

@@ -92,7 +92,7 @@ class AiApiIntegrationTest {
     @Test
     void thePriorityComesFromTheModel() throws Exception {
         FAKE.replyContent("{\"reason\":\"A cracked tray is cosmetic.\",\"priority\":\"LOW\"}");
-        createReport(itemId("Building C", "Floor 1", "Whiteboard"), "Marker tray is cracked")   // a whiteboard is not safety-critical
+        createReport(itemId("Building C", "C205 - Group Study Room", "Whiteboard"), "Marker tray is cracked")   // a whiteboard is not safety-critical
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.priority").value("LOW"))
                 .andExpect(jsonPath("$.data.aiTriaged").value(true));
@@ -102,7 +102,7 @@ class AiApiIntegrationTest {
     @Test
     void aSafetyCriticalItemStaysHighWhateverTheModelSays() throws Exception {
         FAKE.replyContent("{\"reason\":\"Looks minor.\",\"priority\":\"LOW\"}");
-        createReport(itemId("Building B", "Floor 1", "CCTV"), "Camera feed is offline")   // CCTV is safety-critical
+        createReport(itemId("Building B", "Level 1", "CCTV"), "Camera feed is offline")   // CCTV is safety-critical
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.priority").value("HIGH"))
                 .andExpect(jsonPath("$.data.aiTriaged").value(true));
@@ -111,7 +111,7 @@ class AiApiIntegrationTest {
     @Test
     void whenTheModelFailsTheReportIsStillAcceptedWithMedium() throws Exception {
         FAKE.reply(500, "{\"error\":{\"message\":\"boom\"}}");
-        createReport(itemId("Building C", "Floor 1", "Whiteboard"), "Marker tray is cracked")
+        createReport(itemId("Building C", "C205 - Group Study Room", "Whiteboard"), "Marker tray is cracked")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.priority").value("MEDIUM"))
                 .andExpect(jsonPath("$.data.aiTriaged").value(false));
@@ -120,7 +120,7 @@ class AiApiIntegrationTest {
     @Test
     void theDemoOutageSwitchStopsTheCallAndStatusSaysDown() throws Exception {
         aiSimulation.setDown(true);
-        createReport(itemId("Building C", "Floor 1", "Whiteboard"), "Marker tray is cracked")
+        createReport(itemId("Building C", "C205 - Group Study Room", "Whiteboard"), "Marker tray is cracked")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.aiTriaged").value(false));
         call(get("/api/v1/system/status"), "admin@campus.edu").andExpect(jsonPath("$.data.aiTriage").value("DOWN"));
